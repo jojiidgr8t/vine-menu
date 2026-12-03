@@ -1,0 +1,35 @@
+{
+  "name": "The Vine Cafe",
+  "tagline": "",
+  "hours": "",
+  "address": "",
+  "sample": true,
+  "categories": [
+    {
+      "name": "Coffee",
+      "sizes": ["12oz", "16oz"],
+      "items": [
+        { "name": "Americano", "description": "", "prices": [90, 110], "soldOut": false },
+        { "name": "Cafe Latte", "description": "Espresso with steamed milk", "prices": [120, 140], "soldOut": false },
+        { "name": "Spanish Latte", "description": "Sweetened with condensed milk", "prices": [130, 150], "soldOut": false }
+      ]
+    },
+    {
+      "name": "Milk Tea",
+      "sizes": ["16oz", "22oz"],
+      "items": [
+        { "name": "Classic Milk Tea", "description": "With tapioca pearls", "prices": [90, 110], "soldOut": false },
+        { "name": "Wintermelon", "description": "", "prices": [95, 115], "soldOut": false },
+        { "name": "Okinawa", "description": "Roasted brown sugar", "prices": [100, 120], "soldOut": true }
+      ]
+    },
+    {
+      "name": "Food",
+      "sizes": [],
+      "items": [
+        { "name": "Clubhouse Sandwich", "description": "Served with fries", "prices": [160], "soldOut": false },
+        { "name": "Banana Bread", "description": "Per slice", "prices": [70], "soldOut": false }
+      ]
+    }
+  ]
+}

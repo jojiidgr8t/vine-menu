@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Vine Cafe — Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+  header { background: var(--vine); color: var(--paper); padding: 36px 0 28px; }
+  h1 { margin: 0; font-size: 2.1rem; }
+  header p { margin: 6px 0 0; }
+  .vine { display: block; width: 150px; height: 22px; margin-top: 12px; }
+  nav { position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--rule); z-index: 1; }
+  nav .wrap { display: flex; gap: 22px; overflow-x: auto; }
+  nav a { flex: none; padding: 12px 0 9px; text-decoration: none; font-weight: 700; border-bottom: 3px solid transparent; }
+  nav a[aria-current="true"] { border-color: var(--grape); color: var(--grape); }
+  main { padding-top: 8px; padding-bottom: 48px; }
+  section { scroll-margin-top: 52px; padding-top: 28px; }
+  .head, .row { display: grid; grid-template-columns: 1fr repeat(var(--cols), 4.2rem); column-gap: 8px; align-items: baseline; }
+  .head { border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+  h2 { margin: 0; font-size: 1.45rem; color: var(--vine); }
+  .size, .price { text-align: right; font-variant-numeric: tabular-nums; }
+  .size { font-size: .8rem; color: var(--soft); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 12px 0; border-bottom: 1px dotted var(--rule); }
+  .item { font-weight: 700; }
+  .desc { grid-column: 1; color: var(--soft); font-size: .9rem; }
+  .out .item, .out .price { color: var(--soft); text-decoration: line-through; }
+  .tag { display: inline-block; margin-left: 8px; color: var(--grape); font-size: .8rem; font-weight: 700; }
+  .notice { margin: 20px 0 0; padding-left: 12px; border-left: 3px solid var(--grape); }
+  footer { padding-bottom: 36px; color: var(--soft); font-size: .9rem; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1 id="name">The Vine Cafe</h1>
+  <p id="tagline" hidden></p>
+  <svg class="vine" viewBox="0 0 150 22" aria-hidden="true">
+    <path d="M0 12 C25 0 45 22 75 11 S125 2 150 12" fill="none" stroke="#a9bd8f" stroke-width="1.5"/>
+    <path d="M30 10 q4 -12 15 -8 q-3 11 -15 8 M84 9 q3 12 15 11 q-2 -12 -15 -11 M122 7 q3 -9 13 -6 q-3 9 -13 6" fill="#a9bd8f"/>
+  </svg>
+</div></header>
+<nav aria-label="Menu categories"><div class="wrap" id="tabs"></div></nav>
+<main class="wrap" id="menu"><p>Loading the menu…</p></main>
+<footer class="wrap" id="info"></footer>
+<noscript><p class="wrap">Please turn on JavaScript to see the menu.</p></noscript>
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+const peso = v => typeof v === 'number' ? '₱' + v.toLocaleString('en-PH') : '—';
+
+function render(m) {
+  document.title = m.name + ' — Menu';
+  $('name').textContent = m.name;
+  $('tagline').textContent = m.tagline || '';
+  $('tagline').hidden = !m.tagline;
+  const main = $('menu');
+  main.replaceChildren();
+  if (m.sample) main.append(el('p', 'notice', 'Sample menu. Items and prices are not final.'));
+  const cats = m.categories.filter(c => c.items.length);
+  if (!cats.length) main.append(el('p', 'notice', 'The menu is being updated. Please ask at the counter.'));
+  cats.forEach((c, i) => {
+    const cols = Math.max(c.sizes.length, 1);
+    const section = el('section');
+    section.id = 'cat-' + i;
+    section.style.setProperty('--cols', cols);
+    const head = el('div', 'head');
+    head.append(el('h2', '', c.name));
+    for (let s = 0; s < cols; s++) head.append(el('span', 'size', c.sizes[s] || ''));
+    const list = el('ul');
+    c.items.forEach(it => {
+      const li = el('li', 'row' + (it.soldOut ? ' out' : ''));
+      const label = el('div');
+      label.append(el('span', 'item', it.name));
+      if (it.soldOut) label.append(el('span', 'tag', 'Sold out'));
+      li.append(label);
+      for (let s = 0; s < cols; s++) li.append(el('span', 'price', peso(it.prices[s])));
+      if (it.description) li.append(el('div', 'desc', it.description));
+      list.append(li);
+    });
+    section.append(head, list);
+    main.append(section);
+    const a = el('a', '', c.name);
+    a.href = '#cat-' + i;
+    $('tabs').append(a);
+  });
+  [m.hours, m.address].filter(Boolean).forEach(t => $('info').append(el('p', '', t)));
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+}
+
+function mark() {
+  const sections = [...document.querySelectorAll('section')];
+  if (!sections.length) return;
+  let current = sections.filter(s => s.getBoundingClientRect().top <= 80).pop() || sections[0];
+  if (innerHeight + scrollY >= document.body.scrollHeight - 2 && scrollY > 0) current = sections.at(-1);
+  document.querySelectorAll('nav a').forEach(a =>
+    a.setAttribute('aria-current', a.hash === '#' + current.id));
+}
+
+fetch('menu.json', { cache: 'no-cache' })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(render)
+  .catch(() => $('menu').replaceChildren(el('p', 'notice', 'The menu could not load. Refresh the page or ask at the counter.')));
+</script>
+</body>
+</html>

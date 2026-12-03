@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Menu editor — The Vine Cafe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { padding-bottom: 110px; }
+  h1 { font-size: 1.7rem; margin: 24px 0 4px; }
+  label { display: block; font-size: .85rem; font-weight: 700; margin-top: 10px; }
+  input:not([type=checkbox]):not([type=file]) { display: block; width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; font-weight: 400; background: #fffdf6; color: var(--ink); border: 1px solid #8d917f; border-radius: 3px; }
+  button, .file { min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 700; background: transparent; color: var(--vine); border: 1px solid var(--vine); border-radius: 3px; cursor: pointer; }
+  button.primary { background: var(--vine); color: var(--paper); }
+  button.remove { color: var(--grape); border-color: var(--grape); }
+  .cat { margin-top: 32px; border-top: 3px solid var(--ink); padding-top: 4px; }
+  .item { padding: 8px 0 16px; border-bottom: 1px solid var(--rule); }
+  .prices { display: flex; gap: 10px; }
+  .prices label { flex: 1; min-width: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; flex: 1; }
+  .check input { width: 22px; height: 22px; }
+  .bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--paper); border-top: 1px solid var(--ink); padding: 10px 0; }
+  .bar .actions { margin: 0; }
+  #status { margin: 0 0 6px; font-size: .85rem; min-height: 1.3em; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Menu editor</h1>
+  <p>Make your changes, tap <b>Download menu.json</b>, then replace the old file in your project. Customers see nothing new until you do. <a href="index.html">View live menu</a></p>
+  <div id="form">Loading…</div>
+</main>
+<div class="bar"><div class="wrap">
+  <p id="status" role="status"></p>
+  <div class="actions">
+    <button class="primary" id="download" disabled>Download menu.json</button>
+    <button id="open">Open a file</button>
+    <button id="reset">Discard changes</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</div></div>
+<script>
+const KEY = 'vine-menu-draft';
+const $ = id => document.getElementById(id);
+let menu;
+
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
+  set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; } },
+  clear() { try { localStorage.removeItem(KEY); } catch {} }
+};
+const say = t => $('status').textContent = t;
+const save = () => say(store.set(menu) ? 'Draft saved on this device. Not published yet.' : 'Not published yet. Download before closing this page.');
+
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+}
+function field(text, value, onInput, props = {}) {
+  const input = el('input', { value: value ?? '', ...props });
+  input.addEventListener('input', () => { onInput(input.value); save(); });
+  return el('label', {}, text, input);
+}
+function check(text, value, onChange) {
+  const box = el('input', { type: 'checkbox', checked: !!value });
+  box.addEventListener('change', () => { onChange(box.checked); save(); });
+  return el('label', { className: 'check' }, box, text);
+}
+function button(text, onClick, className = '') {
+  return el('button', { type: 'button', textContent: text, onclick: onClick, className });
+}
+function change(fn) { fn(); save(); draw(); }
+function move(list, i, step) {
+  const j = i + step;
+  if (j >= 0 && j < list.length) change(() => [list[i], list[j]] = [list[j], list[i]]);
+}
+function controls(list, i, what, name) {
+  return [
+    button('↑', () => move(list, i, -1)),
+    button('↓', () => move(list, i, 1)),
+    button('Remove ' + what, () => {
+      if (confirm('Remove ' + (name || 'this ' + what) + '?')) change(() => list.splice(i, 1));
+    }, 'remove')
+  ];
+}
+
+function draw() {
+  const form = $('form');
+  form.replaceChildren(
+    field('Cafe name', menu.name, v => menu.name = v),
+    field('Tagline (optional)', menu.tagline, v => menu.tagline = v),
+    field('Opening hours (optional)', menu.hours, v => menu.hours = v),
+    field('Address (optional)', menu.address, v => menu.address = v),
+    check('Show the “sample menu” notice', menu.sample, v => menu.sample = v)
+  );
+  menu.categories.forEach((c, ci) => {
+    const box = el('section', { className: 'cat' },
+      field('Category name', c.name, v => c.name = v));
+    const sizes = field('Sizes, separated by commas (leave empty for one price)', c.sizes.join(', '),
+      v => c.sizes = v.split(',').map(s => s.trim()).filter(Boolean));
+    sizes.querySelector('input').addEventListener('change', draw);
+    box.append(sizes, el('div', { className: 'actions' }, ...controls(menu.categories, ci, 'category', c.name)));
+    c.items.forEach((it, ii) => {
+      const prices = el('div', { className: 'prices' });
+      for (let s = 0; s < Math.max(c.sizes.length, 1); s++) {
+        prices.append(field((c.sizes[s] || 'Price') + ' (₱)', it.prices[s],
+          v => it.prices[s] = v === '' ? null : Math.max(0, Number(v)),
+          { type: 'number', min: 0, step: 'any', inputMode: 'decimal' }));
+      }
+      box.append(el('div', { className: 'item' },
+        field('Item name', it.name, v => it.name = v),
+        field('Description (optional)', it.description, v => it.description = v),
+        prices,
+        el('div', { className: 'actions' },
+          check('Sold out', it.soldOut, v => it.soldOut = v),
+          ...controls(c.items, ii, 'item', it.name))));
+    });
+    box.append(el('div', { className: 'actions' }, button('Add item', () =>
+      change(() => c.items.push({ name: '', description: '', prices: [], soldOut: false })))));
+    form.append(box);
+  });
+  form.append(el('div', { className: 'actions' }, button('Add category', () =>
+    change(() => menu.categories.push({ name: '', sizes: [], items: [] })))));
+  $('download').disabled = false;
+}
+
+const valid = m => m && typeof m.name === 'string' && Array.isArray(m.categories) &&
+  m.categories.every(c => Array.isArray(c.sizes) && Array.isArray(c.items) &&
+    c.items.every(i => Array.isArray(i.prices)));
+
+const published = () => fetch('menu.json', { cache: 'no-cache' })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+async function load() {
+  const draft = store.get();
+  if (valid(draft)) {
+    menu = draft; draw();
+    say('Showing your unpublished draft. “Discard changes” reloads the live menu.');
+    return;
+  }
+  try { menu = await published(); draw(); say(''); }
+  catch { $('form').textContent = 'Could not load the live menu. Use “Open a file” to pick your menu.json.'; }
+}
+
+$('download').onclick = () => {
+  const missing = !menu.name.trim() || menu.categories.some(c => !c.name.trim() || c.items.some(i => !i.name.trim()));
+  if (missing) return say('Fill in every cafe, category and item name first.');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(menu, null, 2)], { type: 'application/json' }));
+  el('a', { href: url, download: 'menu.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  say('Downloaded. Replace menu.json in your project to publish.');
+};
+$('open').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!valid(data)) throw new Error();
+    menu = data; draw(); save();
+  } catch { say('That file is not a menu file.'); }
+};
+$('reset').onclick = () => {
+  if (confirm('Discard your draft and reload the live menu?')) { store.clear(); load(); }
+};
+load();
+</script>
+</body>
+</html>

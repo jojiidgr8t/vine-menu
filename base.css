@@ -1,0 +1,16 @@
+:root {
+  --paper: #f4f1e6;
+  --ink: #1f2a1d;
+  --soft: #586152;
+  --vine: #2f4a2a;
+  --grape: #7a2f45;
+  --rule: #c9c6b0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Karla, system-ui, sans-serif; }
+h1, h2 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.15; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 20px; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
